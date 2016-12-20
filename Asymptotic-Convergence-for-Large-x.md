@@ -21,7 +21,7 @@ so that
 ## Raw Values
 
 The raw values look like this:
-```{r plot1-raw-values}
+```{r plot1-raw-values, eval=FALSE}
 dx <- 1.1
 x <- cumprod (rep (dx, 50))
 x <- x [x > 1 & x < 100]
@@ -42,7 +42,7 @@ gradients do, and thus convergence tests can only be performed on the gradients.
 ## Gradients
 
 The ratios of consectuve points for `dx=1.1` are:
-```{r plot2-ratios}
+```{r plot2-ratios, eval=FALSE}
 indx <- 2:length (x)
 y0r <- y0 [indx] / y0 [indx - 1]
 y1r <- y1 [indx] / y1 [indx - 1]
@@ -52,11 +52,11 @@ lines (x [indx - 1], y1r, col="red")
 ![](https://github.com/mpadge/paretoconv/blob/master/fig/wiki1-ratios-1.png)
 
 Both lines converge to the expected ratio of:
-```{r}
+```{r, eval=FALSE}
 dx ^ (-a + 1)
 ## [1] 0.8919259
 ```
-```{r}
+```{r, eval=FALSE}
 tail (y0r, n=1); tail (y1r, n=1)
 ## [1] 0.8919259
 ## [1] 0.8905734
@@ -91,7 +91,7 @@ convloop <- function (dx=1.1, tol=0.05, xs=10, a=2.2, x0=2, n=2, quiet=TRUE)
 }
 ```
 Different values of `dx` give the following results
-```{r run-convloop}
+```{r run-convloop, eval=FALSE}
 convloop (dx=1.01)
 ## $count
 ## [1] 92
@@ -99,7 +99,7 @@ convloop (dx=1.01)
 ## $x
 ## [1] 24.60876
 ```
-```{r}
+```{r, eval=FALSE}
 convloop (dx=1.05)
 ## $count
 ## [1] 20
@@ -107,7 +107,7 @@ convloop (dx=1.05)
 ## $x
 ## [1] 24.66785
 ```
-```{r}
+```{r, eval=FALSE}
 convloop (dx=1.1)
 ## $count
 ## [1] 11
@@ -115,7 +115,7 @@ convloop (dx=1.1)
 ## $x
 ## [1] 24.75845
 ```
-```{r}
+```{r, eval=FALSE}
 convloop (dx=1.5)
 ## $count
 ## [1] 3
@@ -123,7 +123,7 @@ convloop (dx=1.5)
 ## $x
 ## [1] 18.75
 ```
-```{r}
+```{r, eval=FALSE}
 convloop (dx=2)
 ## $count
 ## [1] 1
@@ -137,7 +137,7 @@ decrease them until `count` exceeds, say, 5 or so.
 ## Convergence of dx
 
 A second try:
-```{r convloop2}
+```{r convloop2, eval=FALSE}
 convloop2 <- function (tol=0.05, xs=10, a=2.2, x0=2, n=2, quiet=TRUE)
 {
     count <- 1
@@ -163,7 +163,7 @@ convloop2 ()
 ## [1] 21.89207
 ```
 The relationship between `tol` and resultant estimates of `x` is as expected:
-```{r run-convloop2}
+```{r run-convloop2, eval=FALSE}
 tol <- 5:1 / 100
 res <- sapply (tol, function (i) {
                    pt0 <- proc.time ()[3]
@@ -172,7 +172,7 @@ res <- sapply (tol, function (i) {
 res <- data.frame (x=res[1,], t=res[2,])
 ```
 Then plot the results
-```{r convplot}
+```{r convplot, eval=FALSE}
 cols <- c ("blue", "red")
 plot.new ()
 par (mar=c(5.1,4.1,2.1,4.1))
@@ -190,10 +190,13 @@ legend ("topright", lwd=1, col=cols, bty="n", legend=c("x", "time"))
 
 ## American civil war example
 
-Use values for the American civil war data analysed by Colin Gillespie:
-```{r civil-war, eval=FALSE}
+Values for the American civil war data analysed by Colin Gillespie are:
+```{r civil-war}
 x0 <- 20
 alpha <- 2.21
+```
+The point of convergence can be estimated with the above routines like this:
+```{r civil-war-fit, eval=FALSE}
 pt0 <- proc.time ()
 convloop2 (tol=0.05, xs=50, a=alpha, x0=x0, n=1, quiet=FALSE)
 proc.time () - pt0
@@ -208,4 +211,69 @@ proc.time () - pt0
 ##   user  system elapsed 
 ## 71.516   0.000  71.516 
 ```
-And that takes quite a long time (over one minute) but even that gets there in the end.
+And that takes quite a long time (over one minute) but gets there in the end.
+
+What is needed, however, is for convergence to measured for each given value of
+`x`. This is illustrated here by dividing the values for native American
+casualties by 10 to enable calculation in a reasonable time (and it is presumed
+for convenience that `x` values are sorted):
+```{r, eval=TRUE}
+data ("native_american", package="poweRlaw")
+x <- sort (unique (native_american$Cas)) / 10
+x0 <- 20 / 10
+alpha <- 2.21
+fity <- function (x, x0, alpha, tol=0.01, quiet=TRUE)
+{
+    y <- rep (NA, length (x))
+    y [1:2] <- 1 - paretoconv (x=x [1:2], a=alpha, x0=x0, n=1, cdf=TRUE)
+    dy0 <- (y [2] / y [1])
+    dy <- abs (y [2] / y [1] - (x [2] / x [1]) ^ (-a + 1)) / (x [2] / x [1] - 1)
+    i <- 3
+    yold <- y [2]
+    while (dy > tol)
+    {
+        y [i] <- 1 - paretoconv (x=x [i], a=alpha, x0=x0, n=1, cdf=TRUE)
+        dy0 <- (y [i] / y [i-1])
+        dx <- x [i] / x [i-1] - 1
+        dy <- abs (y [i] / y [i-1] - (x [i] / x [i-1]) ^ (-a + 1)) / dx
+        if (!quiet)
+            message ("[", i, "] (x, dx, dy) = (", x [i], ", ", dx, ", ", dy, ")")
+        i <- i + 1
+    }
+    x [i-1]
+}
+```
+```{r, eval=FALSE}
+pt0 <- proc.time ()
+fity (x=x, x0=x0, alpha=alpha)
+proc.time () - pt0
+## [1] 100
+##   user  system elapsed
+## 16.696   0.000  16.698
+```
+
+## Replacing `paretoconv` values with asymptotic equivalents
+
+What is finally needed is to replace the values for `x>=100` with asymptotic
+estimates.
+```{r, native-american-tail}
+x3 <- tail (x, n=3)
+y3 <- 1 - paretoconv (x=x3 [1], a=alpha, x0=x0, n=1, cdf=TRUE)
+y3 <- c (y3, NA, NA)
+y3 [2] <- y3 [1] * (x3 [2] / x3 [1]) ^ (-alpha + 1)
+y3 [3] <- y3 [2] * (x3 [3] / x3 [2]) ^ (-alpha + 1)
+```
+Calculate the preceding values with `paretoconv`
+```{r, native-american-tail2}
+x1 <- x [1:(length (x) - 3)]
+y1 <- 1 - paretoconv (x=x1, a=alpha, x0=x0, n=1, cdf=TRUE)
+```
+And finally combine the two on the same plot:
+```{r, native-american-tail-plot}
+plot (x1, y1, "l", col="blue", log="xy", 
+      xlim=range (c (x1, x3)), ylim=range (c (y1, y3)))
+lines (x3, y3, col="red", lwd=2, lty=2)
+```
+![](https://github.com/mpadge/paretoconv/blob/master/fig/wiki1-native-american-tail-plot-1.png)
+
+And that's it.
