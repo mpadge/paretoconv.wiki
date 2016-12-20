@@ -1,5 +1,3 @@
-# Implementation of aymptotic convergence for large `x`
-
 (Note that the LaTeX equations are not rendered here but are kept that way for
 ready copy-paste into other rendering environments.)
 
