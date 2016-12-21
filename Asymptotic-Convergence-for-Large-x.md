@@ -8,7 +8,7 @@ devtools::load_all (".")
 -----
 
 If the data converge to the underlying power-law relationship, then the expected
-value at some point $x\times \Delta x$ following an observed value of $y(x)$ will be,
+CDF at some point $x\times \Delta x$ following an observed value of $y(x)$ will be,
 \begin{equation}
     y = A \left(\frac{x}{x_0}\right)^{-\alpha+1},\ {\rm and}\, 
         y^\prime = A \left(\frac{x\cdot\Delta x}{x_0}\right)^{-\alpha+1},
@@ -16,6 +16,16 @@ value at some point $x\times \Delta x$ following an observed value of $y(x)$ wil
 so that
 \begin{equation}
     \frac{y^\prime}{y} = \Delta x^{-\alpha+1}.
+\end{equation}
+
+The equivalent PDF will be,
+\begin{equation}
+    y = \frac{a-1}{x_0} \left(\frac{x}{x_0}\right)^{-\alpha},\ {\rm and}\, 
+        y^\prime = \frac{a-1}{x_0} \left(\frac{x\cdot\Delta x}{x_0}\right)^{-\alpha},
+\end{equation}
+so that the ratio of consecutive values in this case is,
+\begin{equation}
+    \frac{y^\prime}{y} = \Delta x^{-\alpha}.
 \end{equation}
 
 ## Raw Values
@@ -256,7 +266,7 @@ proc.time () - pt0
 
 What is finally needed is to replace the values for `x>=100` with asymptotic
 estimates.
-```{r, native-american-tail}
+```{r, native-american-tail, eval=FALSE}
 x3 <- tail (x, n=3)
 y3 <- 1 - paretoconv (x=x3 [1], a=alpha, x0=x0, n=1, cdf=TRUE)
 y3 <- c (y3, NA, NA)
@@ -264,16 +274,35 @@ y3 [2] <- y3 [1] * (x3 [2] / x3 [1]) ^ (-alpha + 1)
 y3 [3] <- y3 [2] * (x3 [3] / x3 [2]) ^ (-alpha + 1)
 ```
 Calculate the preceding values with `paretoconv`
-```{r, native-american-tail2}
+```{r, native-american-tail2, eval=FALSE}
 x1 <- x [1:(length (x) - 3)]
 y1 <- 1 - paretoconv (x=x1, a=alpha, x0=x0, n=1, cdf=TRUE)
 ```
 And finally combine the two on the same plot:
-```{r, native-american-tail-plot}
+```{r, native-american-tail-plot, eval=FALSE}
 plot (x1, y1, "l", col="blue", log="xy", 
       xlim=range (c (x1, x3)), ylim=range (c (y1, y3)))
 lines (x3, y3, col="red", lwd=2, lty=2)
 ```
 ![](https://github.com/mpadge/paretoconv/blob/master/fig/wiki1-native-american-tail-plot-1.png)
 
-And that's it.
+Equivalent values for the PDF look like this:
+```{r, native-american-tail-pdf, eval=TRUE}
+x3 <- tail (x, n=3)
+y3 <- paretoconv (x=x3 [1], a=alpha, x0=x0, n=1, cdf=FALSE)
+y3 <- c (y3, NA, NA)
+y3 [2] <- y3 [1] * (x3 [2] / x3 [1]) ^ (-alpha)
+y3 [3] <- y3 [2] * (x3 [3] / x3 [2]) ^ (-alpha)
+```
+Calculate the preceding values with `paretoconv`
+```{r, native-american-tail2-pdf, eval=TRUE}
+x1 <- x [1:(length (x) - 3)]
+y1 <- paretoconv (x=x1, a=alpha, x0=x0, n=1, cdf=FALSE)
+```
+And finally combine the two on the same plot:
+```{r, native-american-tail-plot-pdf, eval=TRUE}
+plot (x1, y1, "l", col="blue", log="xy", 
+      xlim=range (c (x1, x3)), ylim=range (c (y1, y3)))
+lines (x3, y3, col="red", lwd=2, lty=2)
+```
+![](https://github.com/mpadge/paretoconv/blob/master/fig/wiki1-native-american-tail-plot-pdf-1.png)
